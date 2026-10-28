@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>No listening history yet</h1>
+  <p>Import your Spotify data download to see your stats. <a href="/how/">How to get it</a>.</p>
+  <pre><code>python -m import_history ~/Downloads/my_spotify_data.zip</code></pre>
+  <p class="muted">Want to look around first? Try made-up data: <code>python -m sample_data</code>, then <code>python -m import_history data/sample</code>.</p>
+</section>
+{% endblock %}

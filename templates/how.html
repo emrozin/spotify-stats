@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Your data | Listening stats{% endblock %}
+{% block content %}
+<h1>Your data</h1>
+<section class="card prose">
+  <h2>Getting your history</h2>
+  <ol>
+    <li>On spotify.com, open your profile, then <strong>Account</strong>, <strong>Privacy settings</strong>, <strong>Download your data</strong>.</li>
+    <li>Tick <strong>Extended streaming history</strong> (every play since you made your account) and request it. Click the link in the confirmation email.</li>
+    <li>Spotify emails a zip when it's ready: usually within a few days, up to 30.</li>
+    <li>Import it: <code>python -m import_history ~/Downloads/my_spotify_data.zip</code> (or the unzipped folder).</li>
+  </ol>
+  <h2>Keeping it up to date</h2>
+  <p>Request a new download whenever you want fresher stats and import it the same way. Plays already saved are skipped, so only new ones are added.</p>
+  <h2>What's counted</h2>
+  <p>Music only: podcasts, audiobooks and videos in the download are skipped. A play counts as a stream after 30 seconds, as Spotify counts them; time listened includes every play. Times are in {{ timezone }}.</p>
+</section>
+{% if imports %}
+<section class="card">
+  <h2>Imports</h2>
+  <table class="simple">
+    <thead><tr><th>File</th><th>When</th><th class="num">Plays</th><th class="num">New</th></tr></thead>
+    <tbody>{% for f, at, read, added in imports %}<tr><td>{{ f }}</td><td>{{ at }} UTC</td><td class="num">{{ read|thousands }}</td><td class="num">{{ added|thousands }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

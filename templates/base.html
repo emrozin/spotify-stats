@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Listening stats{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Listening stats</a>
+    <nav aria-label="Pages">
+      <a href="/{% if year %}?year={{ year }}{% endif %}" {% if active == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/artists/{% if year %}?year={{ year }}{% endif %}" {% if active == 'artists' %}aria-current="page"{% endif %}>Artists</a>
+      <a href="/tracks/{% if year %}?year={{ year }}{% endif %}" {% if active == 'tracks' %}aria-current="page"{% endif %}>Tracks</a>
+      <a href="/how/" {% if active == 'how' %}aria-current="page"{% endif %}>Your data</a>
+    </nav>
+  </header>
+  <main>
+    {% if years and active in ('overview', 'artists', 'tracks') and not hide_years %}
+    <nav class="years" aria-label="Period">
+      {% set base = {'overview': '/', 'artists': '/artists/', 'tracks': '/tracks/'}[active] %}
+      <a href="{{ base }}" {% if not year %}aria-current="page"{% endif %}>All time</a>
+      {% for y in years %}<a href="{{ base }}?year={{ y }}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>From your Spotify data download. Runs only on your computer.</footer>
+</body>
+</html>

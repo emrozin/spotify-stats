@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ year or 'All time' }} | Listening stats{% endblock %}
+{% block content %}
+<h1>{% if year %}Your {{ year }}{% else %}All time{% endif %}</h1>
+<p class="lede">{{ totals.first|day }} to {{ totals.last|day }}</p>
+
+<section class="stats">
+  <div><p class="big">{{ totals.hours|thousands }}</p><p class="label">hours listened</p></div>
+  <div><p class="big">{{ totals.streams|thousands }}</p><p class="label">streams (30 s or more)</p></div>
+  <div><p class="big">{{ totals.artists|thousands }}</p><p class="label">artists</p></div>
+  <div><p class="big">{{ totals.tracks|thousands }}</p><p class="label">different tracks</p></div>
+  <div><p class="big">{{ totals.per_day|thousands }}</p><p class="label">minutes a day, on days you listened ({{ totals.days|thousands }} days)</p></div>
+</section>
+
+<section class="card">
+  <h2>Listening by {{ chart_by }}</h2>
+  {{ chart|safe }}
+</section>
+
+<div class="two">
+  <section class="card">
+    <h2>Top artists</h2>
+    <ol class="ranked">
+      {% for a in artists %}
+      <li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a><span class="meter"><span style="width: {{ (a.share * 100)|round(1) }}%"></span></span><span class="num">{{ a.minutes|minutes }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="more"><a href="/artists/{% if year %}?year={{ year }}{% endif %}">Top 50 artists &rarr;</a></p>
+  </section>
+  <section class="card">
+    <h2>Top tracks</h2>
+    <ol class="ranked">
+      {% for t in tracks %}
+      <li><span class="name">{{ t.name }} <span class="muted">· <a href="{{ artist_url(t.artist) }}">{{ t.artist }}</a></span></span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="more"><a href="/tracks/{% if year %}?year={{ year }}{% endif %}">Top 50 tracks &rarr;</a></p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>When you listen</h2>
+  <div class="heat-wrap">
+    <table class="heat">
+      <thead><tr><th></th>{% for h in range(24) %}<th scope="col">{{ {0: '12a', 3: '3a', 6: '6a', 9: '9a', 12: '12p', 15: '3p', 18: '6p', 21: '9p'}.get(h, '') }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in heatmap %}
+        <tr><th scope="row">{{ row.day }}</th>{% for c in row.cells %}<td style="--s: {{ c.strength }}" title="{{ row.day }} {{ c.hour }}:00, {{ c.minutes|minutes }}"></td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="three">
+  <section class="card">
+    <h2>Streaks</h2>
+    <p class="big">{{ streaks.longest }} days</p>
+    <p class="label">longest run of days in a row{% if streaks.longest_from %}: {{ streaks.longest_from|day }} to {{ streaks.longest_to|day }}{% endif %}</p>
+    {% if habits.biggest_day %}<p class="note">Biggest day: {{ habits.biggest_day.day|day }}, {{ habits.biggest_day.minutes|minutes }}.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Habits</h2>
+    <ul class="facts">
+      {% if habits.skip_rate is not none %}<li><strong>{{ habits.skip_rate }}%</strong> of plays skipped</li>{% endif %}
+      {% if habits.shuffle_rate is not none %}<li><strong>{{ habits.shuffle_rate }}%</strong> on shuffle</li>{% endif %}
+      {% for d in habits.devices[:4] %}<li><strong>{{ d.share }}%</strong> on {{ d.name|lower }}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Top albums</h2>
+    <ol class="plain">{% for al in albums %}<li>{{ al.name }} <span class="muted">· {{ al.artist }} · {{ al.minutes|minutes }}</span></li>{% else %}<li class="muted">Album names come with the extended download.</li>{% endfor %}</ol>
+  </section>
+</div>
+
+{% if new_artists %}
+<section class="card">
+  <h2>New to you in {{ year }}</h2>
+  <ul class="chips">{% for a in new_artists %}<li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a> <span class="muted">{{ a.minutes|minutes }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

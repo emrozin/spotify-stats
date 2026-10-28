@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ a.name }} | Listening stats{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="/artists/">Artists</a></p>
+<h1>{{ a.name }}</h1>
+<p class="lede">Your #{{ a.rank }} artist of all time. First played {{ a.first|day }}, last {{ a.last|day }}.</p>
+<section class="stats">
+  <div><p class="big">{{ a.totals.minutes|minutes }}</p><p class="label">listened</p></div>
+  <div><p class="big">{{ a.totals.streams|thousands }}</p><p class="label">streams</p></div>
+  <div><p class="big">{{ a.totals.tracks|thousands }}</p><p class="label">different tracks</p></div>
+  <div><p class="big">{{ a.totals.days|thousands }}</p><p class="label">days you played them</p></div>
+</section>
+<section class="card"><h2>Listening by month</h2>{{ chart|safe }}</section>
+<div class="two">
+  <section class="card">
+    <h2>Top tracks</h2>
+    <ol class="ranked">{% for t in a.tracks %}<li><span class="name">{{ t.name }}</span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>{% endfor %}</ol>
+  </section>
+  <section class="card">
+    <h2>Albums</h2>
+    <ol class="plain">{% for al in a.albums %}<li>{{ al.name }} <span class="muted">· {{ al.minutes|minutes }}</span></li>{% else %}<li class="muted">Album names come with the extended download.</li>{% endfor %}</ol>
+  </section>
+</div>
+{% endblock %}
