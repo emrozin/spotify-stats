@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Search{% if q %}: {{ q }}{% endif %} | Listening stats{% endblock %}
+{% block content %}
+<h1>{% if q %}Results for “{{ q }}”{% else %}Search{% endif %}</h1>
+{% if q|length < 2 %}
+<p class="lede">Type at least two letters of an artist, song or album in the box at the top.</p>
+{% elif not (r.artists or r.tracks or r.albums) %}
+<p class="lede">Nothing in your history matches “{{ q }}”.</p>
+{% else %}
+<div class="three">
+  <section class="card"><h2>Artists</h2><ol class="plain">{% for a in r.artists %}<li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a> <span class="muted">· {{ a.minutes|minutes }}</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ol></section>
+  <section class="card"><h2>Songs</h2><ol class="plain">{% for t in r.tracks %}<li><a href="{{ track_url(t.artist, t.name) }}">{{ t.name }}</a> <span class="muted">· {{ t.artist }} · {{ t.streams }} plays</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ol></section>
+  <section class="card"><h2>Albums</h2><ol class="plain">{% for al in r.albums %}<li><a href="{{ album_url(al.artist, al.name) }}">{{ al.name }}</a> <span class="muted">· {{ al.artist }} · {{ al.minutes|minutes }}</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ol></section>
+</div>
+{% endif %}
+{% endblock %}

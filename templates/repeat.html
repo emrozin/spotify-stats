@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}On repeat | Listening stats{% endblock %}
+{% block content %}
+<h1>On repeat</h1>
+<p class="lede">The songs you couldn't stop playing, and your own weekly chart: the song you streamed most each week.</p>
+<div class="two">
+  <section class="card">
+    <h2>Most weeks at #1</h2>
+    <ol class="ranked">{% for t in r.number_ones %}<li><span class="name"><a href="{{ track_url(t.artist, t.track) }}">{{ t.track }}</a> <span class="muted">· {{ t.artist }}</span></span><span></span><span class="num">{{ t.weeks }} week{{ 's' if t.weeks != 1 }}</span></li>{% endfor %}</ol>
+    <p class="note">Out of {{ r.weeks_counted|thousands }} weeks where a song was streamed at least 3 times.</p>
+  </section>
+  <section class="card">
+    <h2>Recent #1s</h2>
+    <ol class="plain">{% for c in r.chart %}<li><a href="{{ track_url(c.artist, c.track) }}">{{ c.track }}</a> <span class="muted">· {{ c.artist }} · {{ c.week }} · {{ c.streams }} plays</span></li>{% endfor %}</ol>
+  </section>
+</div>
+<div class="two">
+  <section class="card">
+    <h2>Biggest one-song days</h2>
+    <ol class="plain">{% for d in r.days %}<li><a href="{{ track_url(d.artist, d.track) }}">{{ d.track }}</a> <span class="muted">· {{ d.artist }} · <strong>{{ d.streams }}×</strong> on {{ d.day|day }}</span></li>{% endfor %}</ol>
+  </section>
+  <section class="card">
+    <h2>Biggest one-song weeks</h2>
+    <ol class="plain">{% for w in r.weeks %}<li><a href="{{ track_url(w.artist, w.track) }}">{{ w.track }}</a> <span class="muted">· {{ w.artist }} · <strong>{{ w.streams }}×</strong>, {{ w.week }}</span></li>{% endfor %}</ol>
+  </section>
+</div>
+{% endblock %}

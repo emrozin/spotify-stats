@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Wrapped | Listening stats{% endblock %}
+{% block content %}
+<h1>Wrapped</h1>
+<p class="lede">Your year in music, for every year in your history.</p>
+<div class="wrapped-years">
+  {% for c in cards %}
+  <a class="wrapped-year wy-{{ loop.index0 % 6 }}" href="/wrapped/{{ c.year }}/">
+    <span class="wy-year">{{ c.year }}</span>
+    <span class="wy-stat"><strong>{{ c.hours|thousands }}</strong> hours</span>
+    {% if c.top %}<span class="wy-top">Top artist: {{ c.top }}</span>{% endif %}
+    <span class="wy-go">See your {{ c.year }} &rarr;</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

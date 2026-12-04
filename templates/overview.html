@@ -2,6 +2,7 @@
 {% block title %}{{ year or 'All time' }} | Listening stats{% endblock %}
 {% block content %}
 <h1>{% if year %}Your {{ year }}{% else %}All time{% endif %}</h1>
+{% if year %}<p class="more"><a href="/wrapped/{{ year }}/">See your {{ year }} wrapped &rarr;</a></p>{% endif %}
 <p class="lede">{{ totals.first|day }} to {{ totals.last|day }}</p>
 
 <section class="stats">
@@ -31,7 +32,7 @@
     <h2>Top tracks</h2>
     <ol class="ranked">
       {% for t in tracks %}
-      <li><span class="name">{{ t.name }} <span class="muted">· <a href="{{ artist_url(t.artist) }}">{{ t.artist }}</a></span></span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>
+      <li><span class="name"><a href="{{ track_url(t.artist, t.name) }}">{{ t.name }}</a> <span class="muted">· <a href="{{ artist_url(t.artist) }}">{{ t.artist }}</a></span></span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>
       {% endfor %}
     </ol>
     <p class="more"><a href="/tracks/{% if year %}?year={{ year }}{% endif %}">Top 50 tracks &rarr;</a></p>
@@ -66,10 +67,12 @@
       {% if habits.shuffle_rate is not none %}<li><strong>{{ habits.shuffle_rate }}%</strong> on shuffle</li>{% endif %}
       {% for d in habits.devices[:4] %}<li><strong>{{ d.share }}%</strong> on {{ d.name|lower }}</li>{% endfor %}
     </ul>
+    {% if habits.skip_rate is none and habits.shuffle_rate is none and not habits.devices %}<p class="muted">Skips, shuffle and devices come with the extended download.</p>{% endif %}
   </section>
   <section class="card">
     <h2>Top albums</h2>
-    <ol class="plain">{% for al in albums %}<li>{{ al.name }} <span class="muted">· {{ al.artist }} · {{ al.minutes|minutes }}</span></li>{% else %}<li class="muted">Album names come with the extended download.</li>{% endfor %}</ol>
+    {% if albums %}<ol class="plain">{% for al in albums %}<li><a href="{{ album_url(al.artist, al.name) }}">{{ al.name }}</a> <span class="muted">· {{ al.artist }} · {{ al.minutes|minutes }}</span></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Album names come with the extended download.</p>{% endif %}
   </section>
 </div>
 

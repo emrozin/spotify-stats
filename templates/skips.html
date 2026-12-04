@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Skips | Listening stats{% endblock %}
+{% block content %}
+<h1>Skips</h1>
+{% if not s %}
+<p class="lede">Skips come with the extended streaming history download.</p>
+{% else %}
+<p class="lede">What you skip. Spotify only started recording skips in your download on {{ s.since|day }}, so plays before that aren't counted.</p>
+<section class="stats">
+  <div><p class="big">{{ s.overall }}%</p><p class="label">of plays skipped</p></div>
+  {% if s.shuffle_on is defined %}
+  <div><p class="big">{{ s.shuffle_on }}%</p><p class="label">skipped on shuffle</p></div>
+  <div><p class="big">{{ s.shuffle_off }}%</p><p class="label">skipped when you chose the order</p></div>
+  {% endif %}
+  {% for y in s.by_year %}<div><p class="big">{{ y.rate }}%</p><p class="label">in {{ y.label }}</p></div>{% endfor %}
+</section>
+<div class="two">
+  <section class="card">
+    <h2>Most skipped songs</h2>
+    <ol class="ranked">{% for t in s.tracks %}<li><span class="name"><a href="{{ track_url(t.artist, t.track) }}">{{ t.track }}</a> <span class="muted">· {{ t.artist }}</span></span><span class="meter"><span style="width: {{ t.rate }}%"></span></span><span class="num">{{ t.rate }}% <span class="muted">of {{ t.plays }}</span></span></li>{% endfor %}</ol>
+    <p class="note">Songs played 15+ times since skips were recorded.</p>
+  </section>
+  <section class="card">
+    <h2>Least skipped songs</h2>
+    <ol class="ranked">{% for t in s.least %}<li><span class="name"><a href="{{ track_url(t.artist, t.track) }}">{{ t.track }}</a> <span class="muted">· {{ t.artist }}</span></span><span class="meter"><span style="width: {{ t.rate }}%"></span></span><span class="num">{{ t.rate }}% <span class="muted">of {{ t.plays }}</span></span></li>{% endfor %}</ol>
+  </section>
+</div>
+<section class="card">
+  <h2>Most skipped artists</h2>
+  <ol class="ranked">{% for a in s.artists %}<li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a><span class="meter"><span style="width: {{ a.rate }}%"></span></span><span class="num">{{ a.rate }}% <span class="muted">of {{ a.plays }}</span></span></li>{% endfor %}</ol>
+  <p class="note">Artists with 60+ plays since skips were recorded.</p>
+</section>
+{% endif %}
+{% endblock %}

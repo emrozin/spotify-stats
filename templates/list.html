@@ -9,7 +9,7 @@
       {% if kind == 'artists' %}
       <li><a href="{{ artist_url(r.name) }}">{{ r.name }}</a><span class="meter"><span style="width: {{ (r.share * 100)|round(1) }}%"></span></span><span class="num">{{ r.minutes|minutes }} <span class="muted">· {{ r.streams|thousands }} streams</span></span></li>
       {% else %}
-      <li><span class="name">{{ r.name }} <span class="muted">· <a href="{{ artist_url(r.artist) }}">{{ r.artist }}</a></span></span><span class="meter"><span style="width: {{ (r.share * 100)|round(1) }}%"></span></span><span class="num">{{ r.streams|thousands }} <span class="muted">· {{ r.minutes|minutes }}</span></span></li>
+      <li><span class="name"><a href="{{ track_url(r.artist, r.name) }}">{{ r.name }}</a> <span class="muted">· <a href="{{ artist_url(r.artist) }}">{{ r.artist }}</a></span></span><span class="meter"><span style="width: {{ (r.share * 100)|round(1) }}%"></span></span><span class="num">{{ r.streams|thousands }} <span class="muted">· {{ r.minutes|minutes }}</span></span></li>
       {% endif %}
     {% else %}<li class="muted">Nothing for this period.</li>{% endfor %}
   </ol>

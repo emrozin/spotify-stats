@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t.track }} · {{ t.artist }} | Listening stats{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="{{ artist_url(t.artist) }}">{{ t.artist }}</a>{% if t.album %} · <a href="{{ album_url(t.artist, t.album) }}">{{ t.album }}</a>{% endif %}</p>
+<h1>{{ t.track }}</h1>
+<p class="lede">{% if t.rank %}Your #{{ t.rank|thousands }} song of all time. {% endif %}First played {{ t.first|day }}, last {{ t.last|day }}.</p>
+<section class="stats">
+  <div><p class="big">{{ t.streams|thousands }}</p><p class="label">streams ({{ t.plays|thousands }} plays in all)</p></div>
+  <div><p class="big">{{ t.minutes|minutes }}</p><p class="label">listened</p></div>
+  <div><p class="big">{{ t.days|thousands }}</p><p class="label">days you played it</p></div>
+  {% if t.best_year %}<div><p class="big">{{ t.best_year }}</p><p class="label">its big year ({{ t.best_year_streams }} streams)</p></div>{% endif %}
+  {% if t.skip_rate is not none %}<div><p class="big">{{ t.skip_rate }}%</p><p class="label">of plays skipped</p></div>{% endif %}
+</section>
+<section class="card"><h2>Listening by month</h2>{{ chart|safe }}</section>
+<section class="card">
+  <h2>When you play it{% if t.peak_hour %}: most often around {{ t.peak_hour }}{% endif %}</h2>
+  <div class="hours" role="img" aria-label="Plays by hour of the day">
+    {% for h in t.hours %}<span class="hour" style="--s: {{ h.share }}" title="{{ hour_label(h.hour) }}: {{ h.plays }} play{{ 's' if h.plays != 1 }}"></span>{% endfor %}
+  </div>
+  <div class="hours-axis"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div>
+</section>
+{% endblock %}

@@ -4,6 +4,10 @@ Pages:
     /                  overview, for all time or one year (?year=2025)
     /artists/          top 50 artists        /tracks/   top 50 tracks
     /artist/<name>/    one artist: minutes by month, top tracks and albums
+    /track/?artist=&name=, /album/?artist=&name=     one song, one album
+    /wrapped/<year>/   a year in review, for any year         /eras/   your #1 artist and song every month
+    /repeat/           binges and your weekly #1s             /rediscover/   songs you used to love
+    /skips/            what you skip                          /search/?q=    find an artist, song or album
     /how/              how to get and import your data download
 """
 
@@ -15,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import charts
+import insights
 import stats
 from config import ROOT, TIMEZONE
 from db import connect
@@ -23,6 +28,10 @@ app = FastAPI(title="Listening stats")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
 templates.env.globals["artist_url"] = lambda name: f"/artist/{quote(name, safe='')}/"
+templates.env.globals["track_url"] = lambda artist, name: f"/track/?artist={quote(artist, safe='')}&name={quote(name, safe='')}"
+templates.env.globals["album_url"] = lambda artist, name: f"/album/?artist={quote(artist, safe='')}&name={quote(name, safe='')}"
+templates.env.globals["hour_label"] = insights.hour_label
+templates.env.globals["asset_v"] = str(int(max((ROOT / "static" / f).stat().st_mtime for f in ("style.css", "chart.js"))))
 templates.env.filters["minutes"] = charts.fmt_minutes
 templates.env.filters["thousands"] = lambda n: f"{n:,}"
 templates.env.filters["day"] = lambda d: f"{d:%a %-d %b %Y}" if d is not None else ""
@@ -35,9 +44,18 @@ def plays():
     conn = connect()
     stamp = conn.execute("SELECT COUNT(*), MAX(rowid) FROM plays").fetchone()
     if _cache.get("stamp") != stamp:
+        _cache.clear()
         _cache.update(stamp=stamp, df=stats.load(conn))
     conn.close()
     return _cache["df"]
+
+
+def memo(key: str, make):
+    """A whole-history result, kept until the next import."""
+    df = plays()
+    if key not in _cache:
+        _cache[key] = make(df)
+    return _cache[key]
 
 
 def pick_year(df, year: int | None) -> int | None:
@@ -60,7 +78,7 @@ def overview(request: Request, year: int | None = None):
     part = stats.in_period(df, year)
     return page(request, "overview.html", {
         "active": "overview", "year": year, "totals": stats.totals(part),
-        "chart": charts.bar_chart(stats.by_period(part, year)), "chart_by": "month" if year else "year",
+        "chart": charts.bar_chart(stats.by_period(part, year)), "chart_by": stats.period_unit(part, year),
         "artists": stats.top_artists(part, 10), "tracks": stats.top_tracks(part, 10), "albums": stats.top_albums(part, 5),
         "heatmap": stats.heatmap(part), "streaks": stats.streaks(part), "habits": stats.habits(part),
         "new_artists": stats.new_artists(df, part) if year and year != min(stats.years(df)) else []})
@@ -88,6 +106,69 @@ def artist(request: Request, name: str):
     if summary is None:
         raise HTTPException(status_code=404)
     return page(request, "artist.html", {"active": "artists", "hide_years": True, "a": summary, "chart": charts.bar_chart(summary["by_month"], max_labels=12)})
+
+
+@app.get("/track/", response_class=HTMLResponse)
+def track(request: Request, artist: str, name: str):
+    t = insights.track_summary(plays(), artist, name)
+    if t is None:
+        raise HTTPException(status_code=404)
+    return page(request, "track.html", {"active": "tracks", "hide_years": True, "t": t,
+                                        "chart": charts.bar_chart(t["by_month"], max_labels=12)})
+
+
+@app.get("/album/", response_class=HTMLResponse)
+def album(request: Request, artist: str, name: str):
+    a = insights.album_summary(plays(), artist, name)
+    if a is None:
+        raise HTTPException(status_code=404)
+    return page(request, "album.html", {"active": "artists", "hide_years": True, "al": a,
+                                        "chart": charts.bar_chart(a["by_month"], max_labels=12)})
+
+
+@app.get("/wrapped/", response_class=HTMLResponse)
+def wrapped_index(request: Request):
+    df = plays()
+    if df.empty:
+        return page(request, "empty.html", {"active": "wrapped"})
+    cards = [{"year": y, **stats.totals(df[df["year"] == y]), "top": (stats.top_artists(df[df["year"] == y], 1) or [{}])[0].get("name")}
+             for y in stats.years(df)]
+    return page(request, "wrapped_index.html", {"active": "wrapped", "cards": cards})
+
+
+@app.get("/wrapped/{year}/", response_class=HTMLResponse)
+def wrapped(request: Request, year: int):
+    w = insights.wrapped(plays(), year)
+    if w is None:
+        raise HTTPException(status_code=404)
+    years = stats.years(plays())
+    return page(request, "wrapped.html", {"active": "wrapped", "w": w, "prev": year - 1 if year - 1 in years else None,
+                                          "next": year + 1 if year + 1 in years else None})
+
+
+@app.get("/eras/", response_class=HTMLResponse)
+def eras(request: Request):
+    return page(request, "eras.html", {"active": "eras", "e": memo("eras", insights.eras)})
+
+
+@app.get("/repeat/", response_class=HTMLResponse)
+def repeat(request: Request):
+    return page(request, "repeat.html", {"active": "repeat", "r": memo("repeat", insights.on_repeat)})
+
+
+@app.get("/rediscover/", response_class=HTMLResponse)
+def rediscover(request: Request):
+    return page(request, "rediscover.html", {"active": "rediscover", "r": memo("rediscover", insights.rediscover)})
+
+
+@app.get("/skips/", response_class=HTMLResponse)
+def skips(request: Request):
+    return page(request, "skips.html", {"active": "skips", "s": memo("skips", insights.skips)})
+
+
+@app.get("/search/", response_class=HTMLResponse)
+def search(request: Request, q: str = ""):
+    return page(request, "search.html", {"active": "search", "q": q, "r": insights.search(plays(), q)})
 
 
 @app.get("/how/", response_class=HTMLResponse)

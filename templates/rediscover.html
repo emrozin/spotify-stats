@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Rediscover | Listening stats{% endblock %}
+{% block content %}
+<h1>Rediscover</h1>
+<p class="lede">Songs and artists you played a lot that you haven't played for over a year{% if r.since %} (since {{ r.since|day }}){% endif %}.</p>
+<div class="two">
+  <section class="card">
+    <h2>Songs you used to love</h2>
+    <ol class="ranked">{% for t in r.tracks %}<li><span class="name"><a href="{{ track_url(t.artist, t.track) }}">{{ t.track }}</a> <span class="muted">· <a href="{{ artist_url(t.artist) }}">{{ t.artist }}</a></span></span><span class="muted small">big in {{ t.peak_year }}</span><span class="num">{{ t.streams }} plays</span></li>
+    {% else %}<li class="muted">Nothing yet: every song you played 15+ times, you've played this year.</li>{% endfor %}</ol>
+  </section>
+  <section class="card">
+    <h2>Artists you drifted from</h2>
+    <ol class="plain">{% for a in r.artists %}<li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a> <span class="muted">· {{ a.minutes|minutes }} · last played {{ a.last|day }}</span></li>
+    {% else %}<li class="muted">No artist with 5+ hours has gone quiet for a year.</li>{% endfor %}</ol>
+  </section>
+</div>
+{% endblock %}

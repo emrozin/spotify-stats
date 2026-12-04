@@ -102,3 +102,16 @@ def test_pages(conn, tmp_path):
     assert client.get("/artist/Nobody/").status_code == 404
     assert client.get("/?year=1990").status_code == 404
     assert "Streaming_History_Audio_2023_0.json" in client.get("/how/").text
+
+
+def test_a_short_history_is_charted_by_month():
+    import pandas as pd
+    import stats
+    when = pd.to_datetime(["2025-12-05 10:00", "2026-01-10 10:00", "2026-03-02 10:00"]).tz_localize("America/New_York")
+    df = pd.DataFrame({"when": when, "minutes": [10.0, 20.0, 30.0], "year": when.year})
+    assert stats.period_unit(df, None) == "month" and stats.period_unit(df, 2026) == "month"
+    months = stats.by_period(df, None)
+    assert [m["minutes"] for m in months] == [10, 20, 0, 30] and months[0]["label"] == "Dec ’25"
+    long = pd.DataFrame({"when": pd.to_datetime(["2020-01-01", "2026-01-01"]).tz_localize("America/New_York"),
+                         "minutes": [1.0, 1.0], "year": [2020, 2026]})
+    assert stats.period_unit(long, None) == "year"

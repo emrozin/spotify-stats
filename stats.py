@@ -76,10 +76,29 @@ def top_albums(df: pd.DataFrame, n: int = 5) -> list[dict]:
     return [{"artist": a, "name": al, "minutes": int(round(m))} for (a, al), m in g.items()]
 
 
+MONTHLY_UP_TO = 36     # all time is charted by month when the history is this many months or fewer
+
+
+def months_spanned(df: pd.DataFrame) -> int:
+    if df.empty:
+        return 0
+    first, last = df["when"].min(), df["when"].max()
+    return (last.year - first.year) * 12 + last.month - first.month + 1
+
+
+def period_unit(df: pd.DataFrame, year: int | None) -> str:
+    """'month' for a single year or a short history (the basic download covers one year), else 'year'."""
+    return "month" if year is not None or months_spanned(df) <= MONTHLY_UP_TO else "year"
+
+
 def by_period(df: pd.DataFrame, year: int | None) -> list[dict]:
-    """Minutes per month (a year) or per year (all time), with no gaps."""
+    """Minutes per month (a year, or all of a short history) or per year (all time), with no gaps."""
     if df.empty:
         return []
+    if year is None and period_unit(df, year) == "month":
+        g = df.groupby(df["when"].dt.to_period("M"))["minutes"].sum()
+        g = g.reindex(pd.period_range(g.index.min(), g.index.max(), freq="M"), fill_value=0)
+        return [{"label": p.strftime("%b %y").replace(" ", " \u2019"), "minutes": int(round(m))} for p, m in g.items()]
     if year is None:
         g = df.groupby("year")["minutes"].sum()
         g = g.reindex(range(int(g.index.min()), int(g.index.max()) + 1), fill_value=0)
@@ -127,13 +146,23 @@ def new_artists(df_all: pd.DataFrame, df: pd.DataFrame, n: int = 8) -> list[dict
     return [{"name": a, "minutes": int(round(r.minutes)), "first": first[a]} for a, r in g.iterrows()]
 
 
+def skips_recorded(df: pd.DataFrame) -> pd.DataFrame:
+    """The plays whose skips Spotify recorded. Older downloads mark every play before Spotify started
+    recording skips (around 2022) as not skipped, so plays before the first recorded skip don't count."""
+    part = df[df["skipped"].notna()] if "skipped" in df else df.iloc[0:0]
+    if part.empty or not (part["skipped"] == 1).any():
+        return part.iloc[0:0]
+    return part[part["when"] >= part.loc[part["skipped"] == 1, "when"].min()]
+
+
 def habits(df: pd.DataFrame) -> dict:
     """Skips, shuffle and devices (extended download only), and the biggest day."""
     out = {"skip_rate": None, "shuffle_rate": None, "devices": [], "biggest_day": None}
     if df.empty:
         return out
-    if df["skipped"].notna().any():
-        out["skip_rate"] = round(100 * df["skipped"].fillna(0).mean())
+    recorded = skips_recorded(df)
+    if not recorded.empty:
+        out["skip_rate"] = round(100 * recorded["skipped"].mean())
     if df["shuffle"].notna().any():
         out["shuffle_rate"] = round(100 * df["shuffle"].fillna(0).mean())
     if df["platform"].notna().any():

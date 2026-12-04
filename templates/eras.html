@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Eras | Listening stats{% endblock %}
+{% block content %}
+<h1>Eras</h1>
+<p class="lede">Your #1 artist every month, by time listened. Your six most frequent #1s each have a color, so their eras show up as bands; hover a month to see its top song.</p>
+
+{% if e.legend %}
+<ul class="era-legend" aria-label="Colors">
+  {% for l in e.legend %}<li class="slot-{{ l.slot }}"><span class="swatch"></span><a href="{{ artist_url(l.artist) }}">{{ l.artist }}</a> <span class="muted">{{ l.months }} mo</span></li>{% endfor %}
+  <li class="slot-0"><span class="swatch"></span>Everyone else</li>
+</ul>
+{% endif %}
+
+<section class="card era-card">
+  <div class="eras-wrap">
+    <table class="eras">
+      <thead><tr><th></th>{% for m in ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}<th scope="col">{{ m }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for y in e.years %}
+        <tr><th scope="row"><a href="/wrapped/{{ y.year }}/">{{ y.year }}</a></th>
+          {% for c in y.cells %}
+          {% if c and c.artist %}
+          <td class="era slot-{{ c.slot }}" title="{{ c.month }} {{ y.year }}: {{ c.artist }}, {{ c.share }}% of your listening{% if c.song %}. Top song: {{ c.song }} by {{ c.song_artist }}{% endif %}">
+            <a href="{{ artist_url(c.artist) }}">{{ c.artist }}</a><span class="share">{{ c.share }}%</span>
+          </td>
+          {% else %}<td class="era-empty"></td>{% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The percentage is that artist's share of everything you played that month. Each year links to its Wrapped.</p>
+</section>
+
+{% if e.crowns %}
+<div class="two">
+  <section class="card">
+    <h2>Most months at #1</h2>
+    <ol class="ranked">{% for c in e.crowns %}<li><a href="{{ artist_url(c.artist) }}">{{ c.artist }}</a><span class="meter"><span style="width: {{ (100 * c.months / e.crowns[0].months)|round(1) }}%"></span></span><span class="num">{{ c.months }} month{{ 's' if c.months != 1 }}</span></li>{% endfor %}</ol>
+  </section>
+  <section class="card">
+    <h2>Longest reigns</h2>
+    <ol class="plain">{% for r in e.reigns %}<li><a href="{{ artist_url(r.artist) }}">{{ r.artist }}</a> <span class="muted">· {{ r.months }} months in a row, {{ r.from }} to {{ r.to }}</span></li>{% else %}<li class="muted">No artist held #1 two months in a row.</li>{% endfor %}</ol>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

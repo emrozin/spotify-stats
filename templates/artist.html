@@ -14,11 +14,12 @@
 <div class="two">
   <section class="card">
     <h2>Top tracks</h2>
-    <ol class="ranked">{% for t in a.tracks %}<li><span class="name">{{ t.name }}</span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>{% endfor %}</ol>
+    <ol class="ranked">{% for t in a.tracks %}<li><span class="name"><a href="{{ track_url(a.name, t.name) }}">{{ t.name }}</a></span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>{% endfor %}</ol>
   </section>
   <section class="card">
     <h2>Albums</h2>
-    <ol class="plain">{% for al in a.albums %}<li>{{ al.name }} <span class="muted">· {{ al.minutes|minutes }}</span></li>{% else %}<li class="muted">Album names come with the extended download.</li>{% endfor %}</ol>
+    {% if a.albums %}<ol class="plain">{% for al in a.albums %}<li><a href="{{ album_url(a.name, al.name) }}">{{ al.name }}</a> <span class="muted">· {{ al.minutes|minutes }}</span></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Album names come with the extended download.</p>{% endif %}
   </section>
 </div>
 {% endblock %}

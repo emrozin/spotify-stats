@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Your {{ w.year }} wrapped | Listening stats{% endblock %}
+{% block content %}
+<div class="wr">
+<nav class="wrapped-nav" aria-label="Years">
+  {% if prev %}<a href="/wrapped/{{ prev }}/">&larr; {{ prev }}</a>{% else %}<span></span>{% endif %}
+  <a href="/wrapped/">All years</a>
+  {% if next %}<a href="/wrapped/{{ next }}/">{{ next }} &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+
+<section class="wr-card wr-hero reveal">
+  <div class="wr-hero-text">
+    <p class="wr-kicker">Your year in music</p>
+    <p class="wr-year">{{ w.year }}</p>
+    <p class="wr-giant">{{ w.totals.minutes|thousands }}</p>
+    <p class="wr-sub">minutes listened. That's {{ w.totals.hours|thousands }} hours over {{ w.totals.days }} days.</p>
+    {% if w.minutes_change is not none %}<p class="wr-pill">{{ '▲' if w.minutes_change >= 0 else '▼' }} {{ w.minutes_change|abs }}% {{ 'more' if w.minutes_change >= 0 else 'less' }} than {{ w.year - 1 }}</p>{% endif %}
+    {% if w.partial %}<p class="wr-note">Your history {{ w.partial }}, so this isn't the whole year.</p>{% endif %}
+  </div>
+  <div class="wr-months" role="img" aria-label="Minutes listened each month">
+    {% for m in w.month_bars %}<div class="wr-mbar"><span style="--h: {{ m.share }}" title="{{ m.month }}: {{ m.minutes|minutes }}"></span><small>{{ m.month[0] }}</small></div>{% endfor %}
+  </div>
+</section>
+
+{% if w.artists %}
+<section class="wr-card wr-artist reveal">
+  <p class="wr-kicker">Your top artist</p>
+  <p class="wr-name"><a href="{{ artist_url(w.artists[0].name) }}">{{ w.artists[0].name }}</a></p>
+  <p class="wr-sub">{{ w.artists[0].minutes|minutes }} together, {{ w.top_artist_share }}% of everything you played.</p>
+  <ol class="wr-rank">
+    {% for a in w.artists %}
+    <li><span class="wr-num">{{ loop.index }}</span><a href="{{ artist_url(a.name) }}">{{ a.name }}</a><span class="wr-val">{{ a.minutes|minutes }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="wr-card wr-songs reveal">
+  <p class="wr-kicker">Your top songs</p>
+  <ol class="wr-rank">
+    {% for t in w.tracks %}
+    <li><span class="wr-num">{{ loop.index }}</span><span class="wr-song"><a href="{{ track_url(t.artist, t.name) }}">{{ t.name }}</a><small>{{ t.artist }}</small></span><span class="wr-val">{{ t.streams }} plays</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<section class="wr-card wr-soundtrack reveal">
+  <p class="wr-kicker">Your soundtrack, month by month</p>
+  <ol class="wr-tiles">
+    {% for m in w.monthly %}
+    <li style="--i: {{ loop.index0 }}">
+      <span class="wr-tile-month">{{ m.month }}</span>
+      {% if m.track %}<a href="{{ track_url(m.artist, m.track) }}">{{ m.track }}</a><small>{{ m.artist }} · {{ m.streams }} plays</small>
+      {% else %}<small>Nothing played</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="wr-pair">
+  {% if w.repeat %}
+  <section class="wr-card wr-repeat reveal">
+    <p class="wr-kicker">On repeat</p>
+    <p class="wr-giant">{{ w.repeat.streams }}&times;</p>
+    <p class="wr-sub"><a href="{{ track_url(w.repeat.artist, w.repeat.track) }}"><strong>{{ w.repeat.track }}</strong></a> by {{ w.repeat.artist }}, all on {{ w.repeat.day|day }}. Your biggest one-song day.</p>
+  </section>
+  {% endif %}
+  <section class="wr-card wr-discover reveal">
+    <p class="wr-kicker">Discovery</p>
+    {% if w.first_year %}
+    <p class="wr-giant">{{ w.totals.artists|thousands }}</p>
+    <p class="wr-sub">artists. Your history starts this year, so everyone was new.</p>
+    {% else %}
+    <p class="wr-giant">{{ w.new_count|thousands }}</p>
+    <p class="wr-sub">new artist{{ 's' if w.new_count != 1 }} you played at least 3 times. {{ w.discovery }}% of your listening went to artists new to you.</p>
+    {% if w.new_artists %}<ul class="wr-chips">{% for a in w.new_artists %}<li><a href="{{ artist_url(a.name) }}">{{ a.name }}</a></li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<div class="wr-trio">
+  <section class="wr-card wr-hour reveal">
+    <p class="wr-kicker">Peak hour</p>
+    <p class="wr-big">{{ hour_label(w.peak_hour) }}</p>
+    <div class="wr-hours" role="img" aria-label="Listening by hour of the day">{% for h in w.hour_bars %}<span style="--h: {{ h.share }}" class="{{ 'peak' if h.hour == w.peak_hour }}"></span>{% endfor %}</div>
+    <div class="wr-hours-axis"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>11p</span></div>
+  </section>
+  <section class="wr-card wr-streak reveal">
+    <p class="wr-kicker">Longest streak</p>
+    <p class="wr-big">{{ w.streak.longest }} days</p>
+    <p class="wr-sub">{% if w.streak.longest_from %}{{ w.streak.longest_from|day }} to {{ w.streak.longest_to|day }}, at least one song every day.{% endif %}</p>
+  </section>
+  <section class="wr-card wr-day reveal">
+    <p class="wr-kicker">Biggest day</p>
+    <p class="wr-big">{{ w.habits.biggest_day.minutes|minutes }}</p>
+    <p class="wr-sub">on {{ w.habits.biggest_day.day|day }}.</p>
+  </section>
+</div>
+
+{% if w.albums %}
+<section class="wr-card wr-albums reveal">
+  <p class="wr-kicker">Albums on heavy rotation</p>
+  <ol class="wr-rank">
+    {% for al in w.albums %}
+    <li><span class="wr-num">{{ loop.index }}</span><span class="wr-song"><a href="{{ album_url(al.artist, al.name) }}">{{ al.name }}</a><small>{{ al.artist }}</small></span><span class="wr-val">{{ al.minutes|minutes }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<nav class="wrapped-nav wr-bottom" aria-label="Years">
+  {% if prev %}<a href="/wrapped/{{ prev }}/">&larr; Your {{ prev }}</a>{% else %}<span></span>{% endif %}
+  {% if next %}<a href="/wrapped/{{ next }}/">Your {{ next }} &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+</div>
+<script>
+// cards slide in as you scroll (skipped when the system asks for reduced motion)
+(function () {
+  var cards = document.querySelectorAll('.wr .reveal');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('wr-animate');
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  cards.forEach(function (c) { io.observe(c); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ al.album }} · {{ al.artist }} | Listening stats{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="{{ artist_url(al.artist) }}">{{ al.artist }}</a></p>
+<h1>{{ al.album }}</h1>
+<p class="lede">First played {{ al.first|day }}, last {{ al.last|day }}.</p>
+<section class="stats">
+  <div><p class="big">{{ al.totals.minutes|minutes }}</p><p class="label">listened</p></div>
+  <div><p class="big">{{ al.totals.streams|thousands }}</p><p class="label">streams</p></div>
+  <div><p class="big">{{ al.tracks|length }}</p><p class="label">of its songs played</p></div>
+  <div><p class="big">{{ al.totals.days|thousands }}</p><p class="label">days you played it</p></div>
+</section>
+<section class="card"><h2>Listening by month</h2>{{ chart|safe }}</section>
+<section class="card">
+  <h2>Songs</h2>
+  <ol class="ranked">{% for t in al.tracks %}<li><span class="name"><a href="{{ track_url(t.artist, t.name) }}">{{ t.name }}</a></span><span class="meter"><span style="width: {{ (t.share * 100)|round(1) }}%"></span></span><span class="num">{{ t.streams|thousands }}</span></li>{% endfor %}</ol>
+</section>
+{% endblock %}
