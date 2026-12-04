@@ -193,6 +193,50 @@ def rediscover(df: pd.DataFrame, min_streams: int = 15, away_days: int = 365, n:
             "artists": [{"name": ar, "minutes": int(round(r.minutes)), "last": r["last"]} for ar, r in gone_artists.iterrows()]}
 
 
+# ---------------------------------------------------------------- on this day
+
+def first_heard(df: pd.DataFrame) -> pd.Series:
+    """The day each song was first streamed, indexed by (artist, track)."""
+    return streams(df).groupby(["artist", "track"])["day"].min()
+
+
+def on_this_day(df: pd.DataFrame, month: int, day: int, first: pd.Series | None = None, n: int = 5, today=None) -> dict:
+    """A memory for every past year: what you played on this calendar day (month, day) that year.
+    Per year: minutes, the most-played songs and artist, the first and last song of the day, and the
+    songs you heard for the first time that day."""
+    if df.empty:
+        return {"memories": [], "month": month, "day": day}
+    first = first_heard(df) if first is None else first
+    when = df["when"]
+    part = df[(when.dt.month == month) & (when.dt.day == day)]
+    today = today or pd.Timestamp.now(tz=df["when"].dt.tz).date()
+    memories = []
+    for year, p in sorted(part.groupby("year"), key=lambda x: -x[0]):
+        s = streams(p)
+        if s.empty:
+            continue
+        songs = s.groupby(["artist", "track"]).agg(plays=("stream", "size"), first=("when", "min")).sort_values(["plays", "first"], ascending=[False, True])
+        artists = p.groupby("artist")["minutes"].sum().sort_values(ascending=False)
+        day_date = s["day"].iloc[0]
+        new = [k for k in songs.index if first.get(k) == day_date]
+        opener, closer = s.iloc[0], s.iloc[-1]
+        memories.append({
+            "year": int(year), "ago": int(today.year - year - ((today.month, today.day) < (month, day))),
+            "date": day_date, "minutes": int(round(p["minutes"].sum())), "streams": int(len(s)),
+            "songs": [{"artist": a, "track": t, "plays": int(r.plays)} for (a, t), r in songs.head(n).iterrows()],
+            "top_artist": artists.index[0], "top_artist_minutes": int(round(artists.iloc[0])),
+            "opener": {"artist": opener.artist, "track": opener.track, "when": opener.when},
+            "closer": {"artist": closer.artist, "track": closer.track, "when": closer.when},
+            "new": [{"artist": a, "track": t} for a, t in new[:n]], "new_count": len(new)})
+    return {"memories": memories, "month": month, "day": day}
+
+
+def days_with_memories(df: pd.DataFrame) -> list[tuple[int, int]]:
+    """Every calendar (month, day) with at least one stream in some year: for "Surprise me"."""
+    s = streams(df)
+    return sorted(set(zip(s["when"].dt.month, s["when"].dt.day)))
+
+
 # ---------------------------------------------------------------- search
 
 def search(df: pd.DataFrame, q: str, n: int = 20) -> dict:

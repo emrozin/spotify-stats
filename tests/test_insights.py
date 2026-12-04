@@ -87,3 +87,21 @@ def test_new_pages(conn, tmp_path):
     for path in ["/wrapped/", f"/wrapped/{year}/", "/eras/", "/repeat/", "/rediscover/", "/skips/", "/search/?q=ko", "/search/"]:
         assert client.get(path).status_code == 200, path
     assert client.get("/wrapped/1990/").status_code == 404 and client.get("/track/?artist=x&name=y").status_code == 404
+
+
+def test_on_this_day(conn):
+    rows = [extended("2023-12-04T09:00:00Z", "Opener", "Early"), extended("2023-12-04T12:00:00Z", "Loop", "Star"),
+            extended("2023-12-04T13:00:00Z", "Loop", "Star"), extended("2023-12-04T22:00:00Z", "Closer", "Late"),
+            extended("2023-11-01T10:00:00Z", "Opener", "Early"),            # heard before, so not new on Dec 4
+            extended("2025-12-04T10:00:00Z", "Later", "Star"), extended("2024-06-01T10:00:00Z", "Other day", "Star")]
+    df = load(conn, rows)
+    r = insights.on_this_day(df, 12, 4, today=dt.date(2026, 12, 4))
+    assert [m["year"] for m in r["memories"]] == [2025, 2023]              # newest first; 2024 had nothing on Dec 4
+    m = r["memories"][1]
+    assert m["ago"] == 3 and m["streams"] == 4 and m["top_artist"] == "Star"
+    assert m["songs"][0] == {"artist": "Star", "track": "Loop", "plays": 2}
+    assert m["opener"]["track"] == "Opener" and m["closer"]["track"] == "Closer"
+    assert {s["track"] for s in m["new"]} == {"Loop", "Closer"} and m["new_count"] == 2
+    assert insights.on_this_day(df, 12, 4, today=dt.date(2026, 12, 3))["memories"][0]["ago"] == 0   # a day before the anniversary
+    assert insights.on_this_day(df, 7, 4)["memories"] == []
+    assert (12, 4) in insights.days_with_memories(df) and (7, 4) not in insights.days_with_memories(df)

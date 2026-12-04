@@ -14,9 +14,11 @@ Pages:
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+
+import pandas as pd
 
 import charts
 import insights
@@ -164,6 +166,30 @@ def rediscover(request: Request):
 @app.get("/skips/", response_class=HTMLResponse)
 def skips(request: Request):
     return page(request, "skips.html", {"active": "skips", "s": memo("skips", insights.skips)})
+
+
+@app.get("/on-this-day/", response_class=HTMLResponse)
+def on_this_day(request: Request, date: str = "", surprise: int = 0):
+    """date is MM-DD; without it, today. surprise=1 picks a random day that has memories."""
+    import random
+    from datetime import date as Date, timedelta
+    df = plays()
+    today = pd.Timestamp.now(tz=TIMEZONE).date() if not df.empty else Date.today()
+    if surprise:
+        days = memo("memory_days", insights.days_with_memories)
+        if days:
+            m, d = random.choice(days)
+            return RedirectResponse(f"/on-this-day/?date={m:02d}-{d:02d}", status_code=302)
+    try:
+        m, d = (int(x) for x in date.split("-")) if date else (today.month, today.day)
+        shown = Date(2000, m, d)                        # a leap year, so 02-29 is allowed
+    except ValueError:
+        raise HTTPException(status_code=404)
+    r = insights.on_this_day(df, m, d, memo("first_heard", insights.first_heard), today=today) if not df.empty else {"memories": []}
+    step = lambda k: (shown + timedelta(days=k)).strftime("%m-%d")
+    return page(request, "on_this_day.html", {"active": "otd", "r": r, "label": shown.strftime("%B %-d"),
+                                              "is_today": (m, d) == (today.month, today.day),
+                                              "prev": step(-1), "next": step(1), "value": shown.strftime("%m-%d")})
 
 
 @app.get("/search/", response_class=HTMLResponse)

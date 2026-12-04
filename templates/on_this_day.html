@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}On this day | Listening stats{% endblock %}
+{% macro song(s) %}<a href="{{ track_url(s.artist, s.track) }}">{{ s.track }}</a> <span class="muted">· <a href="{{ artist_url(s.artist) }}">{{ s.artist }}</a></span>{% endmacro %}
+{% block content %}
+<div class="otd-head">
+  <div>
+    <p class="otd-kicker">{{ 'Today' if is_today else 'On this day' }}</p>
+    <h1>{{ label }}</h1>
+    <p class="lede">What you were listening to on {{ label }}, every year of your history.</p>
+  </div>
+  <form class="otd-pick" action="/on-this-day/" method="get" aria-label="Pick a day">
+    <a class="otd-step" href="/on-this-day/?date={{ prev }}" aria-label="Day before" title="Day before">&larr;</a>
+    <input type="text" name="date" value="{{ value }}" pattern="\d{2}-\d{2}" inputmode="numeric" aria-label="Month and day, MM-DD" size="5">
+    <a class="otd-step" href="/on-this-day/?date={{ next }}" aria-label="Day after" title="Day after">&rarr;</a>
+    {% if not is_today %}<a class="chip" href="/on-this-day/">Today</a>{% endif %}
+    <a class="chip otd-surprise" href="/on-this-day/?surprise=1">Surprise me</a>
+  </form>
+</div>
+
+{% if not r.memories %}
+<section class="card"><h2>No memories for {{ label }}</h2><p class="muted">You didn't play anything on this day in any year of your history. Try the arrows or "Surprise me".</p></section>
+{% else %}
+<ol class="otd-list">
+  {% for m in r.memories %}
+  <li class="otd-memory">
+    <div class="otd-year wy-{{ m.year % 6 }}">
+      <span class="otd-y">{{ m.year }}</span>
+      <span class="otd-ago">{% if m.ago == 0 %}this year{% elif m.ago == 1 %}1 year ago{% else %}{{ m.ago }} years ago{% endif %}</span>
+      <span class="otd-mins"><strong>{{ m.minutes|minutes }}</strong> · {{ m.streams }} song{{ '' if m.streams == 1 else 's' }}</span>
+    </div>
+    <div class="otd-body">
+      <p class="otd-line">Your top artist that day was <a href="{{ artist_url(m.top_artist) }}"><strong>{{ m.top_artist }}</strong></a> ({{ m.top_artist_minutes|minutes }}).</p>
+      <h3>Most played</h3>
+      <ol class="ranked otd-songs">{% for s in m.songs %}<li><span class="name">{{ song(s) }}</span><span class="num">{{ s.plays }}&times;</span></li>{% endfor %}</ol>
+      <dl class="otd-bookends">
+        <div><dt>First song, {{ m.opener.when.strftime('%-I:%M %p')|lower }}</dt><dd>{{ song(m.opener) }}</dd></div>
+        <div><dt>Last song, {{ m.closer.when.strftime('%-I:%M %p')|lower }}</dt><dd>{{ song(m.closer) }}</dd></div>
+      </dl>
+      {% if m.new %}
+      <details class="otd-new">
+        <summary>Heard for the first time: {{ m.new_count }} song{{ '' if m.new_count == 1 else 's' }}</summary>
+        <ul class="plain">{% for s in m.new %}<li>{{ song(s) }}</li>{% endfor %}{% if m.new_count > m.new|length %}<li class="muted">and {{ m.new_count - m.new|length }} more</li>{% endif %}</ul>
+      </details>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% endblock %}

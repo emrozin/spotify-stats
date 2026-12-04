@@ -17,6 +17,7 @@
   'eras': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   'repeat': '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
   'rediscover': '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  'otd': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13.5v3l2 1.2"/>',
   'skips': '<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>',
   'how': '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'}[name]|safe }}</svg>
 {%- endmacro %}
@@ -26,7 +27,7 @@
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M9 21v-6M14 23V9M19 20v-8M24 18v-4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Listening stats</a>
       <nav aria-label="Pages">
         {% for key, href, label in [('overview', '/', 'Overview'), ('wrapped', '/wrapped/', 'Wrapped'), ('artists', '/artists/', 'Artists'), ('tracks', '/tracks/', 'Tracks'),
-                                     ('eras', '/eras/', 'Eras'), ('repeat', '/repeat/', 'On repeat'), ('rediscover', '/rediscover/', 'Rediscover'),
+                                     ('eras', '/eras/', 'Eras'), ('repeat', '/repeat/', 'On repeat'), ('rediscover', '/rediscover/', 'Rediscover'), ('otd', '/on-this-day/', 'On this day'),
                                      ('skips', '/skips/', 'Skips'), ('how', '/how/', 'Your data')] %}
         <a href="{{ href }}{% if year and key in ('overview', 'artists', 'tracks') %}?year={{ year }}{% endif %}" {% if active == key %}aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>
         {% endfor %}

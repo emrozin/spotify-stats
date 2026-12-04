@@ -97,10 +97,12 @@ def test_pages(conn, tmp_path):
     app._cache.clear()
     home = client.get("/").text
     assert "All time" in home and "Top artists" in home and "When you listen" in home
-    for path in ["/?year=2025", "/artists/", "/tracks/?year=2024", "/artist/Kora%20Vale/", "/how/"]:
+    for path in ["/?year=2025", "/artists/", "/tracks/?year=2024", "/artist/Kora%20Vale/", "/how/", "/on-this-day/", "/on-this-day/?date=02-29"]:
         assert client.get(path).status_code == 200, path
     assert client.get("/artist/Nobody/").status_code == 404
     assert client.get("/?year=1990").status_code == 404
+    assert client.get("/on-this-day/?date=13-40").status_code == 404
+    assert client.get("/on-this-day/?surprise=1", follow_redirects=False).headers["location"].startswith("/on-this-day/?date=")
     assert "Streaming_History_Audio_2023_0.json" in client.get("/how/").text
 
 
